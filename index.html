@@ -502,6 +502,8 @@ input[type=number]{-moz-appearance:textfield}
   .dt-card.sel{border-color:var(--cre);box-shadow:0 2px 14px rgba(80,30,20,.13)}
   .dt-card-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
   .dt-pill{margin-left:auto;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:2px 9px;border-radius:20px;border:1.5px solid;background:#fff;white-space:nowrap;flex-shrink:0}
+  .dt-pill.is-click{cursor:pointer;transition:background .12s,color .12s}
+  .dt-pill.is-click:hover{background:color-mix(in srgb,currentColor 16%,#fff)}
   /* creator identity band */
   .dt-band{display:flex;align-items:center;gap:12px;padding:13px 18px;border-radius:14px;margin-bottom:14px;color:#fff;box-shadow:0 5px 18px rgba(80,30,20,.16)}
   .dt-band-av{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
@@ -1210,6 +1212,20 @@ function cyclePlatform(id,pl){
   var dcell=document.getElementById('pdate_'+id+'_'+pl);
   if(dcell)dcell.innerHTML=platDateInner(c,pl);
   scheduleRender();
+}
+// Middle-pane shortcut: clicking an In Review card's pill marks that platform
+// approved (In Review → Uploaded) without opening the clip.
+function markReviewUploaded(id,pl){
+  var c=clips.find(function(x){return x.id===id;});if(!c||c.platforms[pl]!==IR)return;
+  c.platforms[pl]=U;
+  autoDescDone(c);
+  saveCreator();render();
+}
+// First platform (C4S first) a clip is awaiting approval on, or null.
+function firstReviewPl(c){
+  var pls=platformsFor(creator).slice().sort(function(a,b){return (a==='C4S'?0:1)-(b==='C4S'?0:1);});
+  for(var i=0;i<pls.length;i++)if(c.platforms[pls[i]]===IR)return pls[i];
+  return null;
 }
 function toggleNA(id,pl){
   var c=clips.find(function(x){return x.id===id;});if(!c)return;
@@ -3018,7 +3034,10 @@ function dtClipGroup(label,col,items,noAutoOpen,pl){
     h+='<span class="id-badge">'+esc(numDisp(c))+'</span>';
     if(c.type==='photoset')h+='<span class="ps-tag">&#128247; Photoset</span>';
     h+='<span class="dt-row-name">'+esc(c.title)+'</span>';
-    h+='<span class="dt-pill" style="color:'+scol+';border-color:'+scol+'">'+pill+'</span></div>';
+    // In Review cards: the pill is a button that marks the platform Uploaded.
+    var irPl=pl?(c.platforms[pl]===IR?pl:null):((st&&st.type==='approve')?st.pl:(label==='In Review'?firstReviewPl(c):null));
+    if(irPl)h+='<span class="dt-pill is-click" style="color:'+scol+';border-color:'+scol+'" onclick="event.stopPropagation();markReviewUploaded('+c.id+',\''+irPl+'\')">'+pill+'</span></div>';
+    else h+='<span class="dt-pill" style="color:'+scol+';border-color:'+scol+'">'+pill+'</span></div>';
   });
   return h+'</div>';
 }
