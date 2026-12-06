@@ -539,7 +539,12 @@ var CREATOR_CONFIG={
   BH:{rate:50,currency:'$',platformDesc:'LF & C4S management'},
   LV:{rate:37,currency:'£',platformDesc:'OF & C4S management'}
 };
-var PL=CREATOR_PLATFORMS['LG'].slice(); // active creator's platform list (reset on creator switch)
+// Retired creators are hidden from every view (sidebar, pill bars, combined calendar,
+// Do This Next) but their code and saved data are kept. Remove a code from this list
+// to bring that creator's view back.
+var RETIRED_CREATORS=['LG'];
+function activeCreators(){return ['LG','BH','LV'].filter(function(k){return RETIRED_CREATORS.indexOf(k)<0;});}
+var PL=CREATOR_PLATFORMS[activeCreators()[0]].slice(); // active creator's platform list (reset on creator switch)
 // Platforms whose sales figures can't be pulled from the site — excluded entirely
 // from the Sales card (no row, and not counted in the grand total).
 var NO_SALES_PL=['CB','MFC','SC'];
@@ -669,7 +674,7 @@ function expandRow(r){
 }
 
 // ── STATE ──────────────────────────────────────────────────────
-var creator='LG';
+var creator=activeCreators()[0];
 var clips=[],tab='queue',expanded=false,editField=null,addingNew=false,nextId=200;
 var openGroups={};
 var dtGrpOpen={}; // desktop clip-list accordion: which group headers are expanded (collapsed by default)
@@ -879,6 +884,13 @@ function importData(){
   };
   inp.click();
 }
+function applyAccent(key){
+  var cr=CREATORS[key];if(!cr)return;
+  document.documentElement.style.setProperty('--accent','var('+cr.accentVar+')');
+  document.documentElement.style.setProperty('--accent-bg','var('+cr.accentBg+')');
+  document.documentElement.style.setProperty('--accent-b','var('+cr.accentB+')');
+}
+applyAccent(creator); // boot creator isn't LG anymore, so set its accent instead of the CSS default
 function switchCreator(key){
   saveCreator();saveConsulting();
   // Don't stop the timer — it keeps running for the creator it was started for
@@ -887,10 +899,7 @@ function switchCreator(key){
   PL=platformsFor(key);
   expanded=false;editField=null;addingNew=false;dtCalClip=null;dtCalAddDate=null;
   openGroups={};dtGrpOpen={};dtCollapseAll=true;tab='queue';pipeSearch='';pipePlatFilter='ALL';
-  var cr=CREATORS[key];
-  document.documentElement.style.setProperty('--accent','var('+cr.accentVar+')');
-  document.documentElement.style.setProperty('--accent-bg','var('+cr.accentBg+')');
-  document.documentElement.style.setProperty('--accent-b','var('+cr.accentB+')');
+  applyAccent(key);
   if(key==='ALL'){clips=[];nextId=1;loadConsulting();render();}
   else{loadCreator();loadConsulting();if(isDesktop()){var dp=dtDefaultClip();expanded=dp?dp.id:false;}render();}
 }
@@ -1153,7 +1162,7 @@ function getCalEvents(){
 }
 function getAllCalEvents(){
   var evs={};
-  ['LG','BH','LV'].forEach(function(cr){
+  activeCreators().forEach(function(cr){
     var s=localStorage.getItem(storageKey(cr));if(!s)return;
     try{
       var p=JSON.parse(s);
@@ -2804,7 +2813,7 @@ function renderAllView(){
   h+='<div class="brand-mark" style="background:'+cr.grad+'">'+cr.initials+'</div>';
   h+='<span class="brand-name">All Creators</span></div></div>';
   h+='<div class="creator-bar"><span class="creator-bar-lbl">Creator</span>';
-  Object.keys(CREATORS).forEach(function(key){
+  activeCreators().concat('ALL').forEach(function(key){
     var c2=CREATORS[key];var isActive=key==='ALL';
     h+='<button class="cpill'+(isActive?' active':'')+'" style="'+(isActive?'background:'+c2.grad+';':'')+'" onclick="switchCreator(\''+key+'\')">';   h+='<span class="cpill-dot" style="background:'+(isActive?'rgba(255,255,255,.6)':'var(--border)')+'"></span>';
     h+=c2.name+'</button>';
@@ -2898,7 +2907,7 @@ function dtSidebar(){
   if(!isSimple())h+='<div class="dt-navitem'+(dtRightView==='promote'?' active':'')+'" style="margin-bottom:4px" onclick="dtRightView=\'promote\';dtAnimate=true;render()">&#9733;&nbsp; Promote Next</div>';
   h+='<div class="dt-navitem'+(dtRightView==='allcal'?' active':'')+'" style="margin-bottom:4px" onclick="dtRightView=\'allcal\';dtAnimate=true;render()">&#128197;&nbsp; Combined Calendar</div>';
   h+='<div class="dt-sec-lbl">Creators</div><div class="dt-cres">';
-  ['LG','BH','LV'].forEach(function(key){
+  activeCreators().forEach(function(key){
     var c2=CREATORS[key],act=key===creator;
     h+='<div class="dt-cre'+(act?' active':'')+'" onclick="dtRightView=\'cal\';dtNextId=null;dtAnimate=true;switchCreator(\''+key+'\')"><span class="dt-cre-dot" style="background:'+(act?c2.grad:'var(--border)')+'"></span>'+esc(c2.name)+'</div>';
   });
@@ -3341,7 +3350,7 @@ function render(){
   h+='</div></div>';
 
   h+='<div class="creator-bar"><span class="creator-bar-lbl">Creator</span>';
-  Object.keys(CREATORS).forEach(function(key){
+  activeCreators().concat('ALL').forEach(function(key){
     var c2=CREATORS[key];var isActive=key===creator;
     h+='<button class="cpill'+(isActive?' active':'')+'" style="'+(isActive?'background:'+c2.grad+';':'')+'" onclick="switchCreator(\''+key+'\')">';
     h+='<span class="cpill-dot" style="background:'+(isActive?'rgba(255,255,255,.6)':'var(--border)')+'"></span>';
