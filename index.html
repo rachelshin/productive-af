@@ -2032,14 +2032,16 @@ function renderCalendar(){
     var q=calSearch.toLowerCase();
     return c.title.toLowerCase().indexOf(q)>=0||(c.num&&c.num.toLowerCase().indexOf(q)>=0);
   }
+  // "Need from …" clips aren't in hand yet, so they can't be scheduled: keep them
+  // out of the Unscheduled pool until they're marked received.
   function getUnschedC4S(){
     return clips.filter(function(c){
-      return c.platforms['C4S']===P&&(!c.platformDates||!c.platformDates['C4S'])&&(!isCalSearch||clipMatchesCalSearch(c));
+      return !c.needFrom&&c.platforms['C4S']===P&&(!c.platformDates||!c.platformDates['C4S'])&&(!isCalSearch||clipMatchesCalSearch(c));
     });
   }
   function getUnschedLF(){
     return clips.filter(function(c){
-      return c.platforms['C4S']!==P&&c.platforms['LF']===P&&(!c.platformDates||!c.platformDates['LF'])&&(!isCalSearch||clipMatchesCalSearch(c));
+      return !c.needFrom&&c.platforms['C4S']!==P&&c.platforms['LF']===P&&(!c.platformDates||!c.platformDates['LF'])&&(!isCalSearch||clipMatchesCalSearch(c));
     });
   }
   var unscheduled;
@@ -2053,7 +2055,7 @@ function renderCalendar(){
     }
   } else {
     unscheduled=clips.filter(function(c){
-      return PL.some(function(pl){return c.platforms[pl]===P&&(!c.platformDates||!c.platformDates[pl]);});
+      return !c.needFrom&&PL.some(function(pl){return c.platforms[pl]===P&&(!c.platformDates||!c.platformDates[pl]);});
     }).map(function(c){return {clip:c,pl:'__all__'};});
   }
 
@@ -2086,7 +2088,6 @@ function renderCalendar(){
     var uchipCls=isSimple()?(c.platforms['C4S']===P?' is-c4s':' is-lf'):'';
     h+='<div class="unsched-chip'+uchipCls+'" data-drag-clip="'+c.id+'" data-drag-platform="'+pl+'" onclick="event.stopPropagation();jumpToClip('+c.id+')" title="'+esc(c.title)+'" style="cursor:grab">';
     if(isSimple()&&c.num)h+='<span class="id-badge" style="font-size:10px;padding:1px 5px">'+esc(numDisp(c))+'</span> ';
-    if(isSimple()&&c.needFrom)h+='&#128229; ';
     h+=esc(c.title.length>22?c.title.substring(0,21)+'…':c.title);
     h+='</div>';
   });
